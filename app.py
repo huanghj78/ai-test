@@ -3,81 +3,95 @@ from datetime import datetime
 import time
 
 st.set_page_config(
-    page_title="抗AI指数 Pro",
+    page_title="抗AI指数",
     page_icon="🍎",
     layout="centered"
 )
 
-# ================= 苹果风 + 动画 CSS =================
-st.markdown("""
+# ================== 主题模式切换 ==================
+mode = st.toggle("🌙 深色模式")
+
+if mode:
+    bg_color = "#000000"
+    card_color = "rgba(28,28,30,0.9)"
+    text_color = "#FFFFFF"
+    sub_color = "#A1A1A6"
+    button_color = "#FFFFFF"
+    button_text = "#000000"
+else:
+    bg_color = "#f5f5f7"
+    card_color = "rgba(255,255,255,0.9)"
+    text_color = "#000000"
+    sub_color = "#6e6e73"
+    button_color = "#000000"
+    button_text = "#FFFFFF"
+
+# ================== CSS ==================
+st.markdown(f"""
 <style>
 
-html, body, [class*="css"]  {
+html, body, [class*="css"] {{
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-    background-color: #f5f5f7;
-}
+    background-color: {bg_color};
+    color: {text_color};
+}}
 
-.block-container {
+.block-container {{
     padding-top: 40px;
-}
+}}
 
-.fade-in {
-    animation: fadeIn 0.5s ease-in-out;
-}
-
-@keyframes fadeIn {
-    from {opacity: 0; transform: translateY(10px);}
-    to {opacity: 1; transform: translateY(0);}
-}
-
-.card {
-    background: rgba(255,255,255,0.85);
-    backdrop-filter: blur(20px);
+.card {{
+    background: {card_color};
+    backdrop-filter: blur(25px);
     border-radius: 28px;
     padding: 35px;
-    box-shadow: 0 15px 40px rgba(0,0,0,0.06);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
     margin-bottom: 20px;
-}
+    animation: fadeIn 0.4s ease-in-out;
+}}
 
-.title {
+@keyframes fadeIn {{
+    from {{opacity: 0; transform: translateY(10px);}}
+    to {{opacity: 1; transform: translateY(0);}}
+}}
+
+.title {{
     text-align:center;
     font-size:28px;
     font-weight:600;
     margin-bottom:5px;
-}
+}}
 
-.subtitle {
+.subtitle {{
     text-align:center;
     font-size:14px;
-    color:#8e8e93;
+    color:{sub_color};
     margin-bottom:30px;
-}
+}}
 
-.stButton>button {
-    width:100%;
+.stButton>button {{
     border-radius:20px;
-    height:52px;
-    background:black;
-    color:white;
-    font-size:16px;
+    height:48px;
+    font-size:15px;
     border:none;
-}
+}}
 
-.stButton>button:hover {
-    background:#333;
-}
+.next-btn button {{
+    width:100%;
+    background:{button_color};
+    color:{button_text};
+}}
 
-.report-box {
-    background:white;
-    padding:25px;
-    border-radius:20px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.05);
-}
+.back-btn button {{
+    width:100%;
+    background:transparent;
+    color:{sub_color};
+}}
 
 </style>
 """, unsafe_allow_html=True)
 
-# ================= 题库 =================
+# ================== 题库 ==================
 questions = [
     ("你的日常工作主要是？",
      {"重复执行流程":1,"按规则处理事务":2,"分析并给出建议":3,"制定策略与创新":4}),
@@ -101,52 +115,69 @@ questions = [
      {"我可能被替代":1,"还能补充工作":2,"转向高价值部分":3,"成为AI管理者":4}),
 ]
 
-# ================= 状态 =================
+# ================== 状态初始化 ==================
 if "step" not in st.session_state:
     st.session_state.step = 0
-if "score" not in st.session_state:
-    st.session_state.score = 0
+if "answers" not in st.session_state:
+    st.session_state.answers = [None] * len(questions)
 if "finished" not in st.session_state:
     st.session_state.finished = False
 
 total_steps = len(questions)
 
-# ================= 标题 =================
-st.markdown('<div class="title fade-in">你的工作抗AI指数</div>', unsafe_allow_html=True)
-st.markdown('<div class="subtitle fade-in">AI时代 · 职业安全评估 Pro</div>', unsafe_allow_html=True)
+# ================== 标题 ==================
+st.markdown('<div class="title">你的工作抗AI指数</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitle">AI时代 · 职业安全评估</div>', unsafe_allow_html=True)
 
 # 进度条
 st.progress(st.session_state.step / total_steps)
 
-# ================= 测试流程 =================
+# ================== 测试流程 ==================
 if not st.session_state.finished:
 
     q, options = questions[st.session_state.step]
 
-    st.markdown('<div class="card fade-in">', unsafe_allow_html=True)
+    st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown(f"### {q}")
 
-    choice = st.radio("", list(options.keys()), index=None)
+    choice = st.radio(
+        "",
+        list(options.keys()),
+        index=list(options.keys()).index(st.session_state.answers[st.session_state.step])
+        if st.session_state.answers[st.session_state.step] else None,
+        key=f"q_{st.session_state.step}"
+    )
 
     if choice:
-        if st.button("下一步"):
-            st.session_state.score += options[choice]
+        st.session_state.answers[st.session_state.step] = choice
+        time.sleep(0.15)
+        if st.session_state.step < total_steps - 1:
             st.session_state.step += 1
-            time.sleep(0.2)
-            if st.session_state.step >= total_steps:
-                st.session_state.finished = True
-            st.rerun()
+        else:
+            st.session_state.finished = True
+        st.rerun()
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.session_state.step > 0:
+            if st.button("← 上一题", key="back"):
+                st.session_state.step -= 1
+                st.rerun()
 
     st.markdown('</div>', unsafe_allow_html=True)
 
-# ================= 结果 & 报告生成 =================
+# ================== 结果页 ==================
 else:
 
-    score = st.session_state.score
+    score = sum(
+        questions[i][1][ans]
+        for i, ans in enumerate(st.session_state.answers)
+    )
 
     if score <= 18:
         level = "高风险"
-        advice = "建议提升判断力与沟通能力，减少流程型工作占比。"
+        advice = "建议升级判断力与沟通能力，减少流程型工作占比。"
     elif score <= 26:
         level = "中等风险"
         advice = "建议强化决策能力，主动掌握AI工具。"
@@ -157,48 +188,37 @@ else:
         level = "顶级安全"
         advice = "建议布局战略能力，扩大杠杆效应。"
 
-    st.markdown('<div class="card fade-in">', unsafe_allow_html=True)
+    st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown(f"## 你的抗AI等级：{level}")
-    st.markdown(f"### 总分：{score}")
+    st.markdown(f"### 综合得分：{score}")
     st.markdown('</div>', unsafe_allow_html=True)
 
-    # ===== 自动生成报告 =====
     report = f"""
 《AI时代职业升级报告》
 
 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}
 
-你的抗AI等级：{level}
+抗AI等级：{level}
 综合得分：{score}
 
-一、风险评估
-你的当前岗位抗AI能力评级为：{level}
-
-二、核心建议
+核心建议：
 {advice}
 
-三、升级路径建议
-1. 强化不可替代能力（判断 / 影响力 / 创造力）
-2. 主动学习并管理AI工具
+升级方向：
+1. 强化不可替代能力
+2. 主动掌握AI工具
 3. 提升跨领域整合能力
-4. 建立个人品牌与专业壁垒
-
-—— AI职业发展系统生成
+4. 构建个人品牌
 """
 
-    st.markdown('<div class="report-box fade-in">', unsafe_allow_html=True)
-    st.text(report)
-    st.markdown('</div>', unsafe_allow_html=True)
-
     st.download_button(
-        label="下载完整职业升级报告",
-        data=report,
-        file_name="AI职业升级报告.txt",
-        mime="text/plain"
+        "下载完整职业升级报告",
+        report,
+        file_name="AI职业升级报告.txt"
     )
 
     if st.button("重新测试"):
         st.session_state.step = 0
-        st.session_state.score = 0
+        st.session_state.answers = [None] * len(questions)
         st.session_state.finished = False
         st.rerun()
